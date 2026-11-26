@@ -425,6 +425,30 @@ def main():
                     gonzopiserver(False)
                 serverstate_old=serverstate
             if recording == False:
+                # LIVE STREAM
+                if stream != '':
+                    streamtime = time.time() - streamstarttime
+                    checkiflive = time.time() - checkiflivestart
+                    if checkiflive > 3:
+                        checkiflivestart = time.time()
+                        livetime = time.strftime("%H:%M:%S", time.gmtime(streamtime))
+                        if stream.poll() == None and live == 'yes':
+                            print('streaming '+livetime)
+                        elif stream.communicate()[0] == None and live == 'yes':
+                            stream = ''
+                            os.system('pkill -9 ffmpeg') 
+                            stream = ''
+                            try:
+                                camera.stop_recording(splitter_port=2) 
+                            except:
+                                pass
+                            try:
+                                startcamera_preview(camera)
+                            except:
+                                pass
+                            print("restarting stream")
+                            time.sleep(1)
+                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate)
                 #SHUTDOWN
                 if pressed == 'middle' and menu[selected] == 'SHUTDOWN':
                     writemessage('Hold on shutting down...')
@@ -1897,6 +1921,8 @@ def main():
                         udp_ip, udp_port = newudp_ip(numbers_only, network)
                         rendermenu = True
                     stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate)
+                    streamstarttime=time.time()
+                    checkiflivestart = time.time() 
                     if stream == '':
                         vumetermessage('something wrong with streaming')
                     else:
@@ -2923,6 +2949,7 @@ def writemenu(menu,settings,selected,header,showmenu,oldmenu):
     spaces = len(menudone) - 500
     menudone += spaces * ' '
     if oldmenu != menudone and len(menudone) > 4:
+        #comment out this print if you want serious debug mode
         print(term.clear+term.home)
         if showmenu == 0:
             print(term.red+menudoneprint)
@@ -7382,21 +7409,22 @@ def uploadfilm(filename, filmname):
 #-------------Streaming---------------
 
 def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitrate):
-    if camera.recording == True:
-        camera.stop_recording()
+    #if camera.recording == True:
+    #    camera.stop_recording()
     #youtube
-    #youtube="rtmp://a.rtmp.youtube.com/live2/"
-    #with open("/home/pi/.youtube-live") as fp:
-    #    key = fp.readlines()
+    youtube="rtmp://a.rtmp.youtube.com/live2/"
+    with open("/home/pi/.youtube-live") as fp:
+        key = fp.readlines()
     #print('using key: ' + key[0])
-    #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f flv ' + youtube + key[0]
+    #stream_cmd = ['ffmpeg', '-f', 'h264', '-r', '25', '-i', '-', '-itsoffset', '5.189', '-fflags', 'nobuffer', '-f', 'alsa', '-ac', str(channels), '-i', 'hw:'+str(plughw), '-ar', '48000', '-vcodec', 'copy', '-acodec', 'libmp3lame', '-b:a', '128k', '-ar', '48000', '-map', '0:0', '-map', '1:0', '-strict', 'experimental', '-f', 'flv', youtube + key[0]]
+    stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f flv ' + youtube + key[0]
     #
     #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 44100 -vcodec copy -acodec libmp3lame -b:a 128k -ar 44100 -map 0:0 -map 1:0 -strict experimental -f mpegts tcp://0.0.0.0:3333\?listen'
     #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -map 0:0 -map 1:0 -g 0 -f mpegts udp://10.42.0.169:5002'
     #numbers_only = ' ','1','2','3','4','5','6','7','8','9','0'
     #newhost, hostport = newudp_ip(numbers_only, network)
     #stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
-    stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
+    #stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
     try:
         stream = subprocess.Popen(stream_cmd, shell=True, stdin=subprocess.PIPE) 
         if bitrate > 1000:
@@ -7404,17 +7432,35 @@ def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitr
         else:
             camera.start_recording(stream.stdin, splitter_port=2, format='h264', quality=quality)
     except:
+        camera.stop_recording(splitter_port=2) 
+        os.system('pkill -9 ffmpeg') 
+        stream.terminate()
+        stream.wait()
         stream = ''
+        print('fuuuuuuuuuuuuuuuuuuuu streaming error')
+        time.sleep(3)
+        #stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate)
     #now = time.strftime("%Y-%m-%d-%H:%M:%S") 
+    #time.sleep(5)
+    #test=stream.communicate()
+    #print('fuuuuuuuuuuuuuuuuuuuu')
+    #print(test)
     return stream
 
 def stopstream(camera, stream):
-    camera.stop_recording(splitter_port=2) 
-    os.system('pkill -9 ffmpeg') 
-    startcamera_preview(camera)
-    print("Camera safely shut down") 
-    print("Good bye")
-    stream = ''
+    if stream != '':
+        try:
+            camera.stop_recording(splitter_port=2) 
+        except:
+            pass
+        os.system('pkill -9 ffmpeg') 
+        try:
+            startcamera_preview(camera)
+        except:
+            pass
+        print("Camera safely shut down") 
+        print("Good bye")
+        stream = ''
     return stream
 
 def startrecording(camera, takename,bitrate, quality, profilelevel, reclength):
