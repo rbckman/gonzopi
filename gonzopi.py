@@ -127,7 +127,7 @@ else:
 
 #MAIN
 def main():
-    global headphoneslevel, miclevel, gonzopifolder, screen, loadfilmsettings, plughw, channels, filmfolder, scene, showmenu, rendermenu, quality, profilelevel, i2cbuttons, menudone, soundrate, soundformat, process, serverstate, que, port, recording, onlysound, camera_model, lens, fps_selection, fps_selected, fps, db, selected, cammode, newfilmname, camera_recording, abc, showhelp, camera, overlay, overlay2, recordwithports, crossfade, blendmodes, blendselect, udp_ip, udp_port, bitrate, pan, tilt, move, speed, slidereader,slide,smooth, muxing, film_fps, film_reso, film_fps_options, film_reso_options
+    global headphoneslevel, miclevel, gonzopifolder, screen, loadfilmsettings, plughw, channels, filmfolder, scene, showmenu, rendermenu, quality, profilelevel, i2cbuttons, menudone, soundrate, soundformat, process, serverstate, que, port, recording, onlysound, camera_model, lens, fps_selection, fps_selected, fps, db, selected, cammode, newfilmname, camera_recording, abc, numbers_only, showhelp, camera, overlay, overlay2, recordwithports, crossfade, blendmodes, blendselect, udp_ip, udp_port, bitrate, pan, tilt, move, speed, slidereader,slide,smooth, muxing, film_fps, film_reso, film_fps_options, film_reso_options
     # Get path of the current dir, then use it as working directory:
     rundir = os.path.dirname(__file__)
     if rundir != '':
@@ -273,6 +273,7 @@ def main():
     gputemp = ''
     cputemp = ''
     newbitrate = ''
+    selectedlivestreamingservice = ''
 
     #SYSTEM CONFIGS (turn off hdmi)
     #run_command('tvservice -o')
@@ -515,12 +516,13 @@ def main():
                         #writemessage('creating thumbnail')
                         #run_command('avconv -i ' + foldername + filename  + '.mp4 -frames 1 -vf scale=800:460 ' + foldername + filename + '.jpeg')
                         updatethumb =  True
-                #VIEW SCENE
+                #SLIDE VIEW
                 elif pressed == 'view' and menu[selected] == 'SLIDE:':
                     send_serial_port(slidecommander,';'+str(slide))
                     slide += 1
                 elif pressed == 'remove' and menu[selected] == 'SLIDE:':
                     send_serial_port(slidecommander,'<')
+                #VIEW SCENE
                 elif pressed == 'view' and menu[selected] == 'SCENE:':
                     writemessage('Loading scene...')
                     organize(filmfolder, filmname)
@@ -1277,11 +1279,6 @@ def main():
                     if camselected != 0:
                         cameras.pop(camselected)
                         newselected=0
-                elif pressed == 'remove' and menu[selected] == 'LIVE:':
-                    udp_ip = ''
-                    udp_port = ''
-                    vumetermessage("udp ip address removed")
-                    time.sleep(1)
                 elif pressed == 'middle' and menu[selected] == 'Add CAMERA':
                     if networks != []:
                         newcamera = newcamera_ip(numbers_only, network)
@@ -1916,20 +1913,7 @@ def main():
             elif pressed == 'middle' and menu[selected] == 'LENGTH:':
                 reclength = 0
             elif pressed == 'middle' and menu[selected] == 'LIVE:':
-                if stream == '':
-                    if udp_ip == '':
-                        udp_ip, udp_port = newudp_ip(numbers_only, network)
-                        rendermenu = True
-                    stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate)
-                    streamstarttime=time.time()
-                    checkiflivestart = time.time() 
-                    if stream == '':
-                        vumetermessage('something wrong with streaming')
-                    else:
-                        live = 'yes'
-                else:
-                    stream = stopstream(camera, stream)
-                    live = 'no'
+                udp_ip, udp_port, selectedlivestreamingservice = selectlivestreamservice(udp_ip, udp_port, selectedlivestreamingservice, network)
             elif pressed == 'middle' and menu[selected] == 'SLIDE:':
                 slide_menu(slidecommander)
                 rendermenu = True
@@ -2219,15 +2203,19 @@ def main():
                     else:
                         muxing=False
                         mux='no'
+                elif menu[selected] == 'LIVE:':
+                    if stream == '':
+                        stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                        streamstarttime=time.time()
+                        checkiflivestart = time.time() 
+                        if stream == '':
+                            vumetermessage('something wrong with streaming')
+                        else:
+                            live = 'yes'
+                    else:
+                        stream = stopstream(camera, stream)
+                        live = 'no'
 
-            #LEFT
-            elif pressed == 'left':
-                if selected > 0:
-                    selected = selected - 1
-                else:
-                    selected = len(menu) - 1
-                if selected == 5:
-                    selected = 4
             #DOWN
             elif pressed == 'down':
                 if menu[selected] == 'FILM:':
@@ -2472,6 +2460,27 @@ def main():
                     else:
                         muxing=False
                         mux='no'
+                elif menu[selected] == 'LIVE:':
+                    if stream == '':
+                        stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                        streamstarttime=time.time()
+                        checkiflivestart = time.time() 
+                        if stream == '':
+                            vumetermessage('something wrong with streaming')
+                        else:
+                            live = 'yes'
+                    else:
+                        stream = stopstream(camera, stream)
+                        live = 'no'
+
+            #LEFT
+            elif pressed == 'left':
+                if selected > 0:
+                    selected = selected - 1
+                else:
+                    selected = len(menu) - 1
+                if selected == 5:
+                    selected = 4
 
             #RIGHT
             elif pressed == 'right':
@@ -2481,10 +2490,12 @@ def main():
                     selected = 0
                 if selected == 5: #jump over recording time
                     selected = 6
+
             #Start Recording Time
             if recording == True:
                 t = time.time() - starttime
                 rectime = time.strftime("%H:%M:%S", time.gmtime(t))
+
             #Load settings
             if loadfilmsettings == True:
                 db = get_film_files(filmname,filmfolder,db)
@@ -2528,6 +2539,7 @@ def main():
                     slide=filmsettings[35]
                     film_fps=filmsettings[36]
                     film_reso=filmsettings[37]
+                    selectedlivestreamingservice=filmsettings[38]
                     logger.info('film settings loaded & applied')
                     time.sleep(0.2)
                 except:
@@ -2715,7 +2727,7 @@ def main():
                 if recording == False:
                     #if time.time() - pausetime > savesettingsevery: 
                     if oldsettings != settings:
-                        settings_to_save = [filmfolder, filmname, camera.brightness, camera.contrast, camera.saturation, camera.shutter_speed, camera.iso, camera.awb_mode, camera.awb_gains, awb_lock, miclevel, headphoneslevel, beeps, flip, comp, between, duration, showmenu_settings, quality,wifistate,serverstate,plughw,channels,cammode,scene,shot,take,cameras,udp_ip,udp_port,bitrate, pan, tilt, move, speed, slide, film_fps, film_reso]
+                        settings_to_save = [filmfolder, filmname, camera.brightness, camera.contrast, camera.saturation, camera.shutter_speed, camera.iso, camera.awb_mode, camera.awb_gains, awb_lock, miclevel, headphoneslevel, beeps, flip, comp, between, duration, showmenu_settings, quality,wifistate,serverstate,plughw,channels,cammode,scene,shot,take,cameras,udp_ip,udp_port,bitrate, pan, tilt, move, speed, slide, film_fps, film_reso, selectedlivestreamingservice]
                         #print('saving settings')
                         savesettings(settings_to_save, filmname, filmfolder)
                     if time.time() - pausetime > savesettingsevery: 
@@ -3152,10 +3164,55 @@ def counttakes2(folder):
                 doubles = a
     return takes
 
-#-----------Count videos on floor-----
+#----------Select live streaming service----
 
-def countonfloor(filmname, filmfolder):
-    print('dsad')
+def selectlivestreamservice(udp_ip, udp_port, selectedlivestreamingservice, network):
+    global camera, abc, numbers_only
+    oldmenu=''
+    pressed = ''
+    buttonpressed = ''
+    buttontime = time.time()
+    holdbutton = ''
+    selected = 0
+    header = 'Choose live streaming service'
+    menu =  'BACK','LOCAL', 'YOUTUBE'
+    while True:
+        settings = '','',''
+        oldmenu=writemenu(menu,settings,selected,header,showmenu,oldmenu)
+        pressed, buttonpressed, buttontime, holdbutton, event, keydelay = getbutton(pressed, buttonpressed, buttontime, holdbutton)
+        if pressed == 'right':
+            if selected < (len(settings) - 1):
+                selected = selected + 1
+            else:
+                selected = 0
+            selected == 0
+        elif pressed == 'left':
+            if selected > 0:
+                selected = selected - 1
+            else:
+                selected = len(settings) - 1
+        elif pressed == 'remove' and menu[selected] == 'LOCAL':
+            udp_ip = ''
+            udp_port = ''
+            vumetermessage("udp ip address removed")
+            time.sleep(1)
+        elif pressed == 'middle' and menu[selected] == 'LOCAL':
+            udp_ip, udp_port = newudp_ip(numbers_only, network)
+            selectedlivestreamingservice = 'local'
+        elif pressed == 'middle' and menu[selected] == 'YOUTUBE':
+            selectedlivestreamingservice = 'youtube'
+            with open("/home/pi/.youtube-live") as fp:
+                key = fp.readlines()
+            if key[0] == '':
+                key = namesomething('youtube streaming key: ', '')
+            else:
+                key = namesomething('youtube streaming key: ', key[0])
+            with open("/home/pi/.youtube-live", 'w') as fp:
+                fp.write(key)
+            print('using key: ' + key)
+        elif pressed == 'middle' and menu[selected] == 'BACK':
+            return udp_ip, udp_port, selectedlivestreamingservice
+        time.sleep(keydelay)
 
 #----------Camera effect menus------
 
@@ -7408,22 +7465,24 @@ def uploadfilm(filename, filmname):
 
 #-------------Streaming---------------
 
-def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitrate):
+def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitrate, selectedlivestreamingservice):
     #if camera.recording == True:
     #    camera.stop_recording()
-    #youtube
-    youtube="rtmp://a.rtmp.youtube.com/live2/"
-    with open("/home/pi/.youtube-live") as fp:
-        key = fp.readlines()
-    #print('using key: ' + key[0])
-    #stream_cmd = ['ffmpeg', '-f', 'h264', '-r', '25', '-i', '-', '-itsoffset', '5.189', '-fflags', 'nobuffer', '-f', 'alsa', '-ac', str(channels), '-i', 'hw:'+str(plughw), '-ar', '48000', '-vcodec', 'copy', '-acodec', 'libmp3lame', '-b:a', '128k', '-ar', '48000', '-map', '0:0', '-map', '1:0', '-strict', 'experimental', '-f', 'flv', youtube + key[0]]
-    stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f flv ' + youtube + key[0]
-    #
+    if selectedlivestreamingservice == 'youtube':
+        #youtube
+        youtube="rtmp://a.rtmp.youtube.com/live2/"
+        with open("/home/pi/.youtube-live") as fp:
+            key = fp.readlines()
+        #print('using key: ' + key[0])
+        stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f flv ' + youtube + key[0]
+        #
+    elif selectedlivestreamingservice == 'local': 
+        stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
+        #stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
     #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 44100 -vcodec copy -acodec libmp3lame -b:a 128k -ar 44100 -map 0:0 -map 1:0 -strict experimental -f mpegts tcp://0.0.0.0:3333\?listen'
     #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -map 0:0 -map 1:0 -g 0 -f mpegts udp://10.42.0.169:5002'
     #numbers_only = ' ','1','2','3','4','5','6','7','8','9','0'
     #newhost, hostport = newudp_ip(numbers_only, network)
-    #stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
     #stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
     try:
         stream = subprocess.Popen(stream_cmd, shell=True, stdin=subprocess.PIPE) 
