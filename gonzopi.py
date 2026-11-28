@@ -4483,11 +4483,17 @@ def timelapse(beeps,camera,filmname,foldername,filename,between,duration,backlig
                         #show progress
                         while p.poll() is None:
                             time.sleep(0.1)
+                            #CPU AND GPU TEMP
+                            with open('/sys/class/thermal/thermal_zone0/temp', 'r') as f:
+                                cputemp = 'cpu: '+str(round(int(f.read()) / 1000,1))+'°C'
+                            # GPU/SoC temp
+                            result = subprocess.run(['vcgencmd', 'measure_temp'], capture_output=True, text=True)
+                            gputemp = 'gpu: '+ str(float(result.stdout.split('=')[1].split("'")[0])) + '°C'
                             try:
                                 rendersize = countsize(filename + '.mp4')
                             except:
                                 continue
-                            writemessage('video rendering ' + str(int(rendersize)) + ' of ' + str(int(videosize)) + ' kb done')
+                            writemessage('video rendering ' + str(int(rendersize)) + ' of ' + str(int(videosize)) + ' kb done '+cputemp + ' ' + gputemp)
                         run_command('rm '+scenedir+'.renderlist')
                         print('Video rendered!')
                         os.system('ln -sfr '+video_origins+'.mp4 '+filename+'.mp4')
@@ -5132,7 +5138,11 @@ def get_video_length(filepath):
 
 def get_audio_length(filepath):
     # Parse the file
-    media_info = MediaInfo.parse(filepath)
+    video_origins = (os.path.realpath(filepath))
+    try:
+        media_info = MediaInfo.parse(filepath)
+    except:
+        return
     # Find the video track (usually the first video track)
     for track in media_info.tracks:
         if track.track_type == "Audio":
@@ -5314,14 +5324,19 @@ def rendervideo(filmfolder, filmname, scene, filmfiles, filename, renderinfo):
     #videomerge.append(filename + '.h264')
     #call(videomerge, shell=True) #how to insert somekind of estimated time while it does this?
     p = Popen(videomerge)
-    #show progress
     while p.poll() is None:
         time.sleep(0.1)
+        #CPU AND GPU TEMP
+        with open('/sys/class/thermal/thermal_zone0/temp', 'r') as f:
+            cputemp = 'cpu: '+str(round(int(f.read()) / 1000,1))+'°C'
+        # GPU/SoC temp
+        result = subprocess.run(['vcgencmd', 'measure_temp'], capture_output=True, text=True)
+        gputemp = 'gpu: '+ str(float(result.stdout.split('=')[1].split("'")[0])) + '°C'
         try:
-            rendersize = countsize(rendered_video+'.mp4')
+            rendersize = countsize(rendered_video + '.mp4')
         except:
             continue
-        writemessage('video rendering ' + str(int(rendersize)) + ' of ' + str(int(videosize)) + ' kb done')
+        writemessage('video rendering ' + str(int(rendersize)) + ' of ' + str(int(videosize)) + ' kb done '+cputemp + ' ' + gputemp)
     print('Video rendered!')
     os.system('ln -sfr '+rendered_video+'.mp4 '+filename+'.mp4')
     run_command('rm '+scenedir+'.renderlist')
@@ -5938,7 +5953,8 @@ def renderscene(filmfolder, filmname, scene):
             f.write(videohash)
     print('renderfix is:'+str(renderfixscene))
     # Render if needed
-    if videohash != oldvideohash or renderfixscene == True:
+    videolength = get_video_length(renderfilename+'.mp4')
+    if videohash != oldvideohash or renderfixscene == True or videolength == None:
         run_command('rm '+renderfilename+'.info')
         #remove audio track
         call(['MP4Box', '-rem', '2', renderfilename+'.mp4'], shell=False)
@@ -5986,7 +6002,8 @@ def renderscene(filmfolder, filmname, scene):
     if os.path.isfile(scenedir+'/.rerender') == True:
         renderfixscene=True
         os.system('rm '+scenedir+'/.rerender')
-    if audiohash != oldaudiohash or newmix == True or renderfix == True or renderfixscene == True:
+    audiolength = get_audio_length(renderfilename+'.wav')
+    if audiohash != oldaudiohash or newmix == True or renderfix == True or renderfixscene == True or audiolength == None:
         renderaudio(filmfolder, filmname, scene, filmfiles, renderfilename, dubfiles, dubmix)
         print('updating audiohash...')
         with open(scenedir + '.audiohash', 'w') as f:
@@ -6153,13 +6170,20 @@ def renderfilm(filmfolder, filmname, comp, scene):
             #call(['MP4Box', '-inter', '40', '-v', renderfilename + '_tmp.mp4'], shell=False)
             #call(['ffmpeg', '-i', renderfilename + '_tmp.mp4', '-c', 'copy', '-movflags', 'faststart', renderfilename+'.mp4', '-y'], shell=False)
             p = Popen(['MP4Box', '-add', renderfilename + '_tmp.mp4', '-add', renderfilename + '.mp3', '-new', renderfilename + '.mp4'], shell=False)
+            videosize = countsize(renderfilename + '_tmp.mp4') * 0.453 + countsize(renderfilename + '.mp3') * 0.453
             while p.poll() is None:
-                time.sleep(0.02)
+                time.sleep(0.01)
+                #CPU AND GPU TEMP
+                with open('/sys/class/thermal/thermal_zone0/temp', 'r') as f:
+                    cputemp = 'cpu: '+str(round(int(f.read()) / 1000,1))+'°C'
+                # GPU/SoC temp
+                result = subprocess.run(['vcgencmd', 'measure_temp'], capture_output=True, text=True)
+                gputemp = 'gpu: '+ str(float(result.stdout.split('=')[1].split("'")[0])) + '°C'
                 try:
                     rendersize = countsize(renderfilename + '.mp4')
                 except:
                     continue
-                writemessage('audio & video merging ' + str(int(rendersize)) + ' of ' + str(int(audiosize)) + ' kb done')
+                writemessage('audio & video merging ' + str(int(rendersize)) + ' of ' + str(int(videosize)) + ' kb done ' + cputemp + ' ' + gputemp)
             os.remove(renderfilename + '_tmp.mp4')
             os.remove(renderfilename + '.mp3')
         q.put(renderfilename)
