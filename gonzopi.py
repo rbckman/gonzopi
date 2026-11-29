@@ -2204,17 +2204,18 @@ def main():
                         muxing=False
                         mux='no'
                 elif menu[selected] == 'LIVE:':
-                    if stream == '':
-                        stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
-                        streamstarttime=time.time()
-                        checkiflivestart = time.time() 
+                    if selectedlivestreamingservice != '':
                         if stream == '':
-                            vumetermessage('something wrong with streaming')
+                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                            streamstarttime=time.time()
+                            checkiflivestart = time.time()
+                            if stream == '':
+                                vumetermessage('something wrong with streaming')
+                            else:
+                                live = 'yes'
                         else:
-                            live = 'yes'
-                    else:
-                        stream = stopstream(camera, stream)
-                        live = 'no'
+                            stream = stopstream(camera, stream)
+                            live = 'no'
 
             #DOWN
             elif pressed == 'down':
@@ -2461,17 +2462,18 @@ def main():
                         muxing=False
                         mux='no'
                 elif menu[selected] == 'LIVE:':
-                    if stream == '':
-                        stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
-                        streamstarttime=time.time()
-                        checkiflivestart = time.time() 
+                    if selectedlivestreamingservice != '':
                         if stream == '':
-                            vumetermessage('something wrong with streaming')
+                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                            streamstarttime=time.time()
+                            checkiflivestart = time.time()
+                            if stream == '':
+                                vumetermessage('something wrong with streaming')
+                            else:
+                                live = 'yes'
                         else:
-                            live = 'yes'
-                    else:
-                        stream = stopstream(camera, stream)
-                        live = 'no'
+                            stream = stopstream(camera, stream)
+                            live = 'no'
 
             #LEFT
             elif pressed == 'left':
@@ -3197,7 +3199,7 @@ def selectlivestreamservice(udp_ip, udp_port, selectedlivestreamingservice, netw
             vumetermessage("udp ip address removed")
             time.sleep(1)
         elif pressed == 'middle' and menu[selected] == 'LOCAL':
-            udp_ip, udp_port = newudp_ip(numbers_only, network)
+            udp_ip, udp_port = newudp_ip(numbers_only, network, udp_ip, udp_port)
             selectedlivestreamingservice = 'local'
         elif pressed == 'middle' and menu[selected] == 'YOUTUBE':
             selectedlivestreamingservice = 'youtube'
@@ -4136,7 +4138,7 @@ def get_bitrate(abc, bitrate):
 
 #-------------New udp Stream host----------------
 
-def newudp_ip(abc, network):
+def newudp_ip(abc, network, udp_ip, udp_port):
     pressed = ''
     buttonpressed = ''
     buttontime = time.time()
@@ -4147,9 +4149,12 @@ def newudp_ip(abc, network):
     blinking = True
     pausetime = time.time()
     ip_network = network.split('.')[:-1]
+    ip = network.split('.')[:-1]
     ip_network = '.'.join(ip_network)+'.'
-    ip = ''
-    port=8000
+    if udp_ip != '':
+        ip = udp_ip.split('.')[-1:][0]
+    else:
+        ip = ''
     while True:
         message = 'Host ip and port: ' + ip_network + ip
         print(term.clear+term.home)
@@ -4203,8 +4208,8 @@ def newudp_ip(abc, network):
             blinking = not blinking
             pausetime = time.time()
         time.sleep(keydelay)
-    ip='800'
-    abcx=1
+    ip=str(udp_port)[:-1]
+    abcx=int(str(udp_port)[-1:])+1
     while True:
         message = 'Host ip and port: ' + newhost + ': ' + ip
         print(term.clear+term.home)
@@ -7501,7 +7506,9 @@ def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitr
         stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f flv ' + youtube + key[0]
         #
     elif selectedlivestreamingservice == 'local': 
-        stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
+        stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f mpegts udp://'+udp_ip+':'+udp_port
+        #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
+        ##
         #stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
     #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 44100 -vcodec copy -acodec libmp3lame -b:a 128k -ar 44100 -map 0:0 -map 1:0 -strict experimental -f mpegts tcp://0.0.0.0:3333\?listen'
     #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -map 0:0 -map 1:0 -g 0 -f mpegts udp://10.42.0.169:5002'
