@@ -448,8 +448,8 @@ def main():
                             except:
                                 pass
                             print("restarting stream")
-                            time.sleep(1)
-                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate)
+                            streamstarttime=time.time()
+                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
                 #SHUTDOWN
                 if pressed == 'middle' and menu[selected] == 'SHUTDOWN':
                     writemessage('Hold on shutting down...')
