@@ -211,6 +211,7 @@ def main():
     reclength = 0
     t = 0
     rectime = ''
+    livetime = ''
     scene = 1
     shot = 1
     take = 1
@@ -432,7 +433,7 @@ def main():
                     checkiflive = time.time() - checkiflivestart
                     if checkiflive > 3:
                         checkiflivestart = time.time()
-                        livetime = time.strftime("%H:%M:%S", time.gmtime(streamtime))
+                        livetime = time.strftime("live %H:%M:%S", time.gmtime(streamtime))
                         if stream.poll() == None and live == 'yes':
                             print('streaming '+livetime)
                         elif stream.communicate()[0] == None and live == 'yes':
@@ -2215,6 +2216,7 @@ def main():
                                 live = 'yes'
                         else:
                             stream = stopstream(camera, stream)
+                            livetime = ''
                             live = 'no'
 
             #DOWN
@@ -2473,6 +2475,7 @@ def main():
                                 live = 'yes'
                         else:
                             stream = stopstream(camera, stream)
+                            livetime = ''
                             live = 'no'
 
             #LEFT
@@ -2770,7 +2773,7 @@ def main():
                             if searchforcameras == 'on':
                                 camerasconnected='searching '+str(pingip)
                             if menu[selected] != 'SHOT:' and menu[selected] != 'SCENE:' and menu[selected] != 'FILM:' and menu[selected] != 'TAKE:':
-                                vumetermessage('filming with '+camera_model +' ip:'+ network + ' '+camerasconnected +' '+cputemp+' '+gputemp)
+                                vumetermessage('filming with '+camera_model +' ip:'+ network + ' '+camerasconnected +' '+cputemp+' '+gputemp+' '+livetime)
                         disk = os.statvfs(filmfolder)
                         diskleft = str(int(disk.f_bavail * disk.f_frsize / 1024 / 1024 / 1024)) + 'Gb'
                         #checksync = int(disk.f_bavail * disk.f_frsize / 1024 / 1024 )
