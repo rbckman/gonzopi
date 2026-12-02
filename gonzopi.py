@@ -4280,6 +4280,8 @@ def newudp_ip(abc, network, udp_ip, udp_port):
         ip = udp_ip.split('.')[-1:][0]
     else:
         ip = ''
+    if udp_port == '':
+        udp_port = 8000
     while True:
         message = 'Host ip and port: ' + ip_network + ip
         print(term.clear+term.home)
