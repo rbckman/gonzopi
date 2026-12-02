@@ -3303,6 +3303,7 @@ def selectlivestreamservice(udp_ip, udp_port, selectedlivestreamingservice, netw
     selected = 0
     header = 'Choose live streaming service'
     menu =  'BACK','LOCAL', 'YOUTUBE'
+    vumetermessage("selected livestreamingservice: "+selectedlivestreamingservice)
     while True:
         settings = '','',''
         oldmenu=writemenu(menu,settings,selected,header,showmenu,oldmenu)
@@ -3326,8 +3327,10 @@ def selectlivestreamservice(udp_ip, udp_port, selectedlivestreamingservice, netw
         elif pressed == 'middle' and menu[selected] == 'LOCAL':
             udp_ip, udp_port = newudp_ip(numbers_only, network, udp_ip, udp_port)
             selectedlivestreamingservice = 'local'
+            vumetermessage("selected livestreamingservice: "+selectedlivestreamingservice)
         elif pressed == 'middle' and menu[selected] == 'YOUTUBE':
             selectedlivestreamingservice = 'youtube'
+            vumetermessage("selected livestreamingservice: "+selectedlivestreamingservice)
             with open("/home/pi/.youtube-live") as fp:
                 key = fp.readlines()
             if key[0] == '':
