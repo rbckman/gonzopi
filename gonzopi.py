@@ -8094,7 +8094,9 @@ def startcamera(camera):
     if camera_model == 'imx219':
         #table = read_table('lenses/' + lens)
         #camera.lens_shading_table = table
-        camera.framerate = 24.97
+        fps_selection=[5,8,10,11,12,13,14,15,24.97,35,49]
+        fps=fps_selection[fps_selected]
+        camera.framerate = fps 
     elif camera_model == 'ov5647':
         #table = read_table('lenses/' + lens)
         camera.lens_shading_table = table
