@@ -456,7 +456,7 @@ def main():
                                 pass
                             print("restarting stream")
                             streamstarttime=time.time()
-                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice, fps)
                 #SHUTDOWN
                 if pressed == 'middle' and menu[selected] == 'SHUTDOWN':
                     writemessage('Hold on shutting down...')
@@ -1733,7 +1733,7 @@ def main():
             #CTRL STREAMING
             if pressed == 'startstream' and stream == '':
                 if selectedlivestreamingservice != '':
-                    stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                    stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice, fps)
                     streamstarttime=time.time()
                     checkiflivestart = time.time()
             elif pressed == 'stopstream':
@@ -2319,7 +2319,7 @@ def main():
                 elif menu[selected] == 'LIVE:':
                     if selectedlivestreamingservice != '':
                         if stream == '':
-                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice, fps)
                             streamstarttime=time.time()
                             checkiflivestart = time.time()
                             if stream == '':
@@ -2582,7 +2582,7 @@ def main():
                 elif menu[selected] == 'LIVE:':
                     if selectedlivestreamingservice != '':
                         if stream == '':
-                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                            stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice, fps)
                             streamstarttime=time.time()
                             checkiflivestart = time.time()
                             if stream == '':
@@ -7624,7 +7624,7 @@ def uploadfilm(filename, filmname):
 
 #-------------Streaming---------------
 
-def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitrate, selectedlivestreamingservice):
+def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitrate, selectedlivestreamingservice, fps):
     #if camera.recording == True:
     #    camera.stop_recording()
     if selectedlivestreamingservice == 'youtube':
@@ -7633,10 +7633,10 @@ def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitr
         with open("/home/pi/.youtube-live") as fp:
             key = fp.readlines()
         #print('using key: ' + key[0])
-        stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f flv ' + youtube + key[0]
+        stream_cmd = 'ffmpeg -f h264 -r '+str(int(fps)) +' -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f flv ' + youtube + key[0]
         #
     elif selectedlivestreamingservice == 'local': 
-        stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f mpegts udp://'+udp_ip+':'+udp_port
+        stream_cmd = 'ffmpeg -f h264 -r '+str(int(fps))+' -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar 48000 -vcodec copy -acodec libmp3lame -b:a 128k -ar 48000 -map 0:0 -map 1:0 -strict experimental -f mpegts udp://'+udp_ip+':'+udp_port
         #stream_cmd = 'ffmpeg -f h264 -r 25 -i - -itsoffset 5.189 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
         ##
         #stream_cmd = 'ffmpeg -f h264 -r 24.989 -i - -itsoffset 5.5 -fflags nobuffer -f alsa -ac '+str(channels)+' -i hw:'+str(plughw)+' -ar '+soundrate+' -acodec mp2 -b:a 128k -ar '+soundrate+' -vcodec copy -f mpegts udp://'+udp_ip+':'+udp_port
