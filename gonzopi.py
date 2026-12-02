@@ -141,7 +141,7 @@ def main():
         standardmenu = 'DSK:', 'FILM:', 'SCENE:', 'SHOT:', 'TAKE:', '', 'SHUTTER:', 'ISO:', 'RED:', 'BLUE:', 'FPS:', 'Q:', 'BRIGHT:', 'CONT:', 'SAT:', 'VFX:', 'FLIP:', 'BEEP:', 'LENGTH:', 'HW:', 'CH:', 'MIC:', 'PHONES:', 'COMP:', 'TIMELAPSE', 'BLEND:', 'MODE:', 'SHUTDOWN', 'SRV:', 'SEARCH:', 'WIFI:', 'UPDATE', 'UPLOAD', 'LOAD', 'NEW', 'TITLE', 'LIVE:', 'MUX:', 'HDMI:', 'SLIDE:'
     else:
         standardmenu = 'DSK:', 'FILM:', 'SCENE:', 'SHOT:', 'TAKE:', '', 'SHUTTER:', 'ISO:', 'RED:', 'BLUE:', 'FPS:', 'Q:', 'BRIGHT:', 'CONT:', 'SAT:', 'VFX:', 'FLIP:', 'BEEP:', 'LENGTH:', 'HW:', 'CH:', 'MIC:', 'PHONES:', 'COMP:', 'TIMELAPSE', 'BLEND:', 'MODE:', 'SHUTDOWN', 'SRV:', 'SEARCH:', 'WIFI:', 'UPDATE', 'UPLOAD', 'LOAD', 'NEW', 'TITLE', 'LIVE:', 'MUX:', 'HDMI:'
-    gonzopictrlmenu = 'DSK:', 'FILM:', 'SCENE:', 'SHOT:', 'TAKE:', '', 'SHUTTER:', 'ISO:', 'RED:', 'BLUE:', 'FPS:', 'Q:', 'BRIGHT:', 'CONT:', 'SAT:', 'VFX:', 'FLIP:', 'BEEP:', 'LENGTH:', 'HW:', 'CH:', 'MIC:', 'PHONES:', 'COMP:', 'TIMELAPSE', 'BLEND:', 'MODE:', 'SHUTDOWN', 'SRV:', 'SEARCH:', 'WIFI:', 'CAMERA:', 'Add CAMERA', 'New FILM', 'New SCENE', 'Sync SCENE'
+    gonzopictrlmenu = 'DSK:', 'FILM:', 'SCENE:', 'SHOT:', 'TAKE:', '', 'SHUTTER:', 'ISO:', 'RED:', 'BLUE:', 'FPS:', 'Q:', 'BRIGHT:', 'CONT:', 'SAT:', 'VFX:', 'FLIP:', 'BEEP:', 'LENGTH:', 'HW:', 'CH:', 'MIC:', 'PHONES:', 'COMP:', 'TIMELAPSE', 'BLEND:', 'MODE:', 'SHUTDOWN', 'SRV:', 'LIVE:', 'CTRL:', 'CAMERA:', 'Add CAMERA', 'New FILM', 'New SCENE', 'Sync SCENE'
     #gonzopictrlmenu = "BACK","CAMERA:", "Add CAMERA","New FILM","","New SCENE","Sync SCENE","Snapshot"
     emptymenu='','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','','',''
     menu = standardmenu
@@ -370,6 +370,11 @@ def main():
     #--------------Gonzopi Controller over socket ports --------#
 
     #TARINACTRL
+
+    controlleroptions = "drive", "stream", "*drive"
+    controlleroptions_selected = 0
+    controlleroption ="drive"
+    camera_streaming = None
     camerasconnected=''
     sleep=0.2
     cameras = []
@@ -378,6 +383,7 @@ def main():
     newselected=0 
     mastersound=None
     camera_recording=None
+    camera_streaming=None
     pingip=0
     searchforcameras='off'
     #NETWORKS
@@ -434,9 +440,9 @@ def main():
                     if checkiflive > 3:
                         checkiflivestart = time.time()
                         livetime = time.strftime("live %H:%M:%S", time.gmtime(streamtime))
-                        if stream.poll() == None and live == 'yes':
+                        if stream.poll() == None:
                             print('streaming '+livetime)
-                        elif stream.communicate()[0] == None and live == 'yes':
+                        elif stream.communicate()[0] == None:
                             stream = ''
                             os.system('pkill -9 ffmpeg') 
                             stream = ''
@@ -456,6 +462,15 @@ def main():
                     writemessage('Hold on shutting down...')
                     time.sleep(1)
                     run_command('sudo shutdown -h now')
+                #CTRL STREAMING
+                elif pressed == 'startstream' and stream == '':
+                    if selectedlivestreamingservice != '':
+                        stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                        streamstarttime=time.time()
+                        checkiflivestart = time.time()
+                elif pressed == 'stopstream':
+                    stream = stopstream(camera, stream)
+                    livetime = ''
                 #MODE
                 elif pressed == 'changemode':
                     if cammode == 'film':
@@ -1421,8 +1436,104 @@ def main():
                     scenes, shots, takes = browse(filmname,filmfolder,scene,shot,take) 
                     rendermenu = True
                     vumetermessage('CONNECTED TO MASTER TARINA!')
+
             #SHOWTARINACTRL
-            if recordwithports: 
+
+            # CONTROLLER STREAMING       
+            if controlleroption == "stream":
+                if live == 'no' and camera_streaming != None:
+                    if camera_streaming == 0:
+                        print('camera 0 is already offline')
+                    else:
+                        sendtocamera(cameras[camera_streaming],port,'STOPSTREAM')
+                    camera_streaming=None
+                elif live == 'yes' and camera_streaming == None:
+                    a=0
+                    for i in cameras:
+                        if i not in camerasoff:
+                            if a == camselected:
+                                if camselected==0:
+                                    #pressed='startstream'
+                                    print('camera should already stream')
+                                else:
+                                    sendtocamera(i,port,'STARTSTREAM')
+                                camera_streaming=camselected
+                            a=a+1
+                if event == "0":
+                    newselected = 0
+                elif event == "1":
+                    if len(cameras) > 0:
+                        newselected = 0
+                elif event == "2":
+                    if len(cameras) > 1:
+                        newselected = 1
+                elif event == "3":
+                    if len(cameras) > 2:
+                        newselected = 2
+                elif event == "4":
+                    if len(cameras) > 3:
+                        newselected = 3
+                elif event == "5":
+                    if len(cameras) > 4:
+                        newselected = 4
+                elif event == "6":
+                    if len(cameras) > 5:
+                        newselected = 5
+                elif event == "7":
+                    if len(cameras) > 6:
+                        newselected = 6
+                elif event == "8":
+                    if len(cameras) > 7:
+                        newselected = 7
+                elif event == "9":
+                    if len(cameras) > 8:
+                        newselected = 8
+                elif event == "-":
+                    if cameras[camselected] not in camerasoff:
+                        camerasoff.append(cameras[camselected])
+                elif event == "+":
+                    if cameras[camselected] in camerasoff:
+                        camerasoff.remove(cameras[camselected])
+                elif camselected != newselected:
+                    if camera_streaming != None:
+                        #change camera
+                        a=0
+                        for c in cameras:
+                            if c not in camerasoff:
+                                if a == camselected:
+                                    if a == 0:
+                                        #pressed='record_now'
+                                        #pressagain='insert_shot'
+                                        delayedstop=c
+                                    else:
+                                        #sendtocamera(c,port,'STOP')
+                                        #time.sleep(sleep)
+                                        #sendtocamera(c,port,'PLACEHOLDER')
+                                        delayedstop=c
+                                elif a == newselected:
+                                    if a == 0:
+                                        if stream == '':
+                                            #pressed='startstream'
+                                            sendtocamera(c,port,'STARTSTREAM')
+                                    else:
+                                        sendtocamera(c,port,'STARTSTREAM')
+                                    camera_streaming=newselected
+                                a=a+1
+                        if delayedstop:
+                            time.sleep(1)
+                            if delayedstop==cameras[0]:
+                                if stream != '':
+                                    #pressed='stopstream'
+                                    #stream = stopstream(camera, stream)
+                                    #livetime = ''
+                                    #live = 'no'
+                                    sendtocamera(delayedstop,port,'STOPSTREAM')
+                            else:
+                                sendtocamera(delayedstop,port,'STOPSTREAM')
+                    camselected=newselected
+                    rendermenu = True
+            # CONTROLLER FILMING TO HDD        
+            elif controlleroption == "drive" and recordwithports: 
                 if pressed == 'middle' and menu[selected] == "New FILM":
                     newfilmname = nameyourfilm(filmfolder, filmname, abc, True)
                     a=0
@@ -2218,6 +2329,10 @@ def main():
                             stream = stopstream(camera, stream)
                             livetime = ''
                             live = 'no'
+                elif menu[selected] == 'CTRL:':
+                    if controlleroptions_selected < len(controlleroptions)-1:
+                        controlleroptions_selected+=1
+                        controlleroption=controlleroptions[controlleroptions_selected]
 
             #DOWN
             elif pressed == 'down':
@@ -2477,6 +2592,10 @@ def main():
                             stream = stopstream(camera, stream)
                             livetime = ''
                             live = 'no'
+                elif menu[selected] == 'CTRL:':
+                    if controlleroptions_selected > 0:
+                        controlleroptions_selected-=1
+                        controlleroption=controlleroptions[controlleroptions_selected]
 
             #LEFT
             elif pressed == 'left':
@@ -2545,6 +2664,8 @@ def main():
                     film_fps=filmsettings[36]
                     film_reso=filmsettings[37]
                     selectedlivestreamingservice=filmsettings[38]
+                    controlleroptions_selected[39]
+                    controlleroption=controlleroptions[controlleroptions_selected]
                     logger.info('film settings loaded & applied')
                     time.sleep(0.2)
                 except:
@@ -2723,7 +2844,7 @@ def main():
                     #gonzopictrlmenu = 'FILM:', 'SCENE:', 'SHOT:', 'TAKE:', '', 'SHUTTER:', 'ISO:', 'RED:', 'BLUE:', 'FPS:', 'Q:', 'BRIGHT:', 'CONT:', 'SAT:', 'FLIP:', 'BEEP:', 'LENGTH:', 'HW:', 'CH:', 'MIC:', 'PHONES:', 'COMP:', 'TIMELAPSE', 'BLEND:', 'FADE:', 'L:', 'MODE:', 'DSK:', 'SHUTDOWN', 'SRV:', 'SEARCH:', 'WIFI:', 'CAMERA:', 'Add CAMERA', 'New FILM', 'Sync FILM', 'Sync SCENE'
                     menu = gonzopictrlmenu
                     #settings = '',str(camselected),'','',rectime,'','','','','','','','','',''
-                    settings = storagedrives[dsk][0]+' '+diskleft, filmname, str(scene) + scenes_sel+ '/' + str(scenes), str(shot) + shots_sel+ '/' + str(shots), str(take) + '/' + str(takes), rectime, camerashutter, cameraiso, camerared, camerablue, str(round(camera.framerate)), str(quality), str(camera.brightness), str(camera.contrast), str(camera.saturation), effects[effectselected], str(flip), str(beeps), str(reclength), str(plughw), str(channels), str(miclevel), str(headphoneslevel), str(comp), '',blendmodes[blendselect], cammode, '', serverstate, searchforcameras, wifistate, str(camselected+1), '', '', '', '', '', '', ''
+                    settings = storagedrives[dsk][0]+' '+diskleft, filmname, str(scene) + scenes_sel+ '/' + str(scenes), str(shot) + shots_sel+ '/' + str(shots), str(take) + '/' + str(takes), rectime, camerashutter, cameraiso, camerared, camerablue, str(round(camera.framerate)), str(quality), str(camera.brightness), str(camera.contrast), str(camera.saturation), effects[effectselected], str(flip), str(beeps), str(reclength), str(plughw), str(channels), str(miclevel), str(headphoneslevel), str(comp), '',blendmodes[blendselect], cammode, '', serverstate, live , controlleroption, str(camselected+1), '', '', '', '', '', '', ''
                 #Rerender menu if picamera settings change
                 #if settings != oldsettings or selected != oldselected:
                 oldmenu=writemenu(menu,settings,selected,'',showmenu,oldmenu)
@@ -2732,7 +2853,7 @@ def main():
                 if recording == False:
                     #if time.time() - pausetime > savesettingsevery: 
                     if oldsettings != settings:
-                        settings_to_save = [filmfolder, filmname, camera.brightness, camera.contrast, camera.saturation, camera.shutter_speed, camera.iso, camera.awb_mode, camera.awb_gains, awb_lock, miclevel, headphoneslevel, beeps, flip, comp, between, duration, showmenu_settings, quality,wifistate,serverstate,plughw,channels,cammode,scene,shot,take,cameras,udp_ip,udp_port,bitrate, pan, tilt, move, speed, slide, film_fps, film_reso, selectedlivestreamingservice]
+                        settings_to_save = [filmfolder, filmname, camera.brightness, camera.contrast, camera.saturation, camera.shutter_speed, camera.iso, camera.awb_mode, camera.awb_gains, awb_lock, miclevel, headphoneslevel, beeps, flip, comp, between, duration, showmenu_settings, quality,wifistate,serverstate,plughw,channels,cammode,scene,shot,take,cameras,udp_ip,udp_port,bitrate, pan, tilt, move, speed, slide, film_fps, film_reso, selectedlivestreamingservice, controlleroptions_selected]
                         #print('saving settings')
                         savesettings(settings_to_save, filmname, filmfolder)
                     if time.time() - pausetime > savesettingsevery: 
@@ -7760,6 +7881,10 @@ def getbutton(lastbutton, buttonpressed, buttontime, holdbutton):
                 pressed="record"
             elif nextstatus=="REC":
                 pressed="record_now"
+            elif nextstatus=="STARTSTREAM":
+                pressed="startstream"
+            elif nextstatus=="STOPSTREAM":
+                pressed="stopstream"
             elif nextstatus=="STOP":
                 if recording == True:
                     pressed="record"
