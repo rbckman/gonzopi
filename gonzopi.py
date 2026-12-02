@@ -462,15 +462,6 @@ def main():
                     writemessage('Hold on shutting down...')
                     time.sleep(1)
                     run_command('sudo shutdown -h now')
-                #CTRL STREAMING
-                elif pressed == 'startstream' and stream == '':
-                    if selectedlivestreamingservice != '':
-                        stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
-                        streamstarttime=time.time()
-                        checkiflivestart = time.time()
-                elif pressed == 'stopstream':
-                    stream = stopstream(camera, stream)
-                    livetime = ''
                 #MODE
                 elif pressed == 'changemode':
                     if cammode == 'film':
@@ -1513,21 +1504,21 @@ def main():
                                 elif a == newselected:
                                     if a == 0:
                                         if stream == '':
-                                            #pressed='startstream'
-                                            sendtocamera(c,port,'STARTSTREAM')
+                                            pressed='startstream'
+                                            #sendtocamera(c,port,'STARTSTREAM')
                                     else:
                                         sendtocamera(c,port,'STARTSTREAM')
                                     camera_streaming=newselected
                                 a=a+1
                         if delayedstop:
-                            time.sleep(1)
+                            time.sleep(2)
                             if delayedstop==cameras[0]:
                                 if stream != '':
-                                    #pressed='stopstream'
+                                    pressed='stopstream'
                                     #stream = stopstream(camera, stream)
                                     #livetime = ''
                                     #live = 'no'
-                                    sendtocamera(delayedstop,port,'STOPSTREAM')
+                                    #sendtocamera(delayedstop,port,'STOPSTREAM')
                             else:
                                 sendtocamera(delayedstop,port,'STOPSTREAM')
                     camselected=newselected
@@ -1738,6 +1729,16 @@ def main():
                             vumetermessage('filming with '+camera_model +' ip:'+ cameras[camselected] + ' '+camerasconnected+' camselected:'+str(camselected+1)+' rec:'+str(camera_recording))
                     else:
                         vumetermessage('filming with '+camera_model +' ip:'+ network)
+
+            #CTRL STREAMING
+            if pressed == 'startstream' and stream == '':
+                if selectedlivestreamingservice != '':
+                    stream = startstream(camera, stream, plughw, channels,network,udp_ip,udp_port,bitrate, selectedlivestreamingservice)
+                    streamstarttime=time.time()
+                    checkiflivestart = time.time()
+            elif pressed == 'stopstream':
+                stream = stopstream(camera, stream)
+                livetime = ''
 
             #RECORD AND PAUSE
             if beepcountdown > 1:
