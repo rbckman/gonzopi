@@ -7648,9 +7648,9 @@ def startstream(camera, stream, plughw, channels,network, udp_ip, udp_port, bitr
     try:
         stream = subprocess.Popen(stream_cmd, shell=True, stdin=subprocess.PIPE) 
         if bitrate > 1000:
-            camera.start_recording(stream.stdin, splitter_port=2, format='h264', bitrate = bitrate)
+            camera.start_recording(stream.stdin, splitter_port=2, format='h264', intra_period=5, bitrate = bitrate)
         else:
-            camera.start_recording(stream.stdin, splitter_port=2, format='h264', quality=quality)
+            camera.start_recording(stream.stdin, splitter_port=2, format='h264', intra_period=5, quality=quality)
     except:
         camera.stop_recording(splitter_port=2) 
         os.system('pkill -9 ffmpeg') 
