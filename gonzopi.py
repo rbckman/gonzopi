@@ -152,7 +152,7 @@ def main():
     recordwithports = False
     pressagain = ''
     #STANDARD VALUES (some of these may not be needed, should do some clean up)
-    abc = '_','a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','1','2','3','4','5','6','7','8','9','0'
+    abc = '_','a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','1','2','3','4','5','6','7','8','9','0','-'
     numbers_only = ' ','0','1','2','3','4','5','6','7','8','9'
     keydelay = 0.0555
     selectedaction = 0
@@ -6068,7 +6068,7 @@ def renderscene(filmfolder, filmname, scene):
     for p in filmfiles:
         scene = int(p.rsplit('scene',1)[1][:3])
         shot = int(p.rsplit('shot',1)[1][:3])
-        #call(['MP4Box', '-rem', '2',  p+'.mp4'], shell=False)
+        call(['MP4Box', '-rem', '2',  p+'.mp4'], shell=False)
         rendershotname, renderfix = rendershot(filmfolder, filmname, p, scene, shot)
         if renderfix == True:
             renderfixscene = True
