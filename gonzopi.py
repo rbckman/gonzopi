@@ -5355,9 +5355,9 @@ def compileshot(filename,filmfolder,filmname):
         run_command('mv '+filmfolder+'.tmp/temp.wav '+ filename + '.wav')
         os.system('rm '+filmfolder+'.tmp/temp.wav')
     logger.info('audio is:' + str(audiolength))
-    #mux=False
+    muxings=False
     ifaudio = get_audio_length(filename+'.mp4')
-    if muxing == True and ifaudio == None :
+    if muxings == True and ifaudio == None :
         #muxing mp3 layer to mp4 file
         #count estimated audio filesize with a bitrate of 320 kb/s
         audiosize = countsize(filename + '.wav') * 0.453
@@ -5953,9 +5953,9 @@ def rendershot(filmfolder, filmname, renderfilename, scene, shot):
                 logger.info('compile done!')
             else:
                 print('Already rendered!')
-            #muxings=False
+            muxings=False
             ifaudio = get_audio_length(renderfilename+'.mp4')
-            if muxing == True and ifaudio == None:
+            if muxings == True and ifaudio == None:
                 #muxing mp3 layer to mp4 file
                 #count estimated audio filesize with a bitrate of 320 kb/s
                 audiosize = countsize(renderfilename + '.wav') * 0.453
@@ -6068,7 +6068,7 @@ def renderscene(filmfolder, filmname, scene):
     for p in filmfiles:
         scene = int(p.rsplit('scene',1)[1][:3])
         shot = int(p.rsplit('shot',1)[1][:3])
-        call(['MP4Box', '-rem', '2',  p+'.mp4'], shell=False)
+        #call(['MP4Box', '-rem', '2',  p+'.mp4'], shell=False)
         rendershotname, renderfix = rendershot(filmfolder, filmname, p, scene, shot)
         if renderfix == True:
             renderfixscene = True
