@@ -620,13 +620,13 @@ def main():
                                     writemessage('Cutting clip...')
                                     videotrimsave(foldername, 'beginning', trim[0], filename)
                             imagename = foldername + filename + '.jpeg'
-                            camera = startcamera_preview(camera)
                             #loadfilmsettings = True
                             overlay = displayimage(camera, imagename, overlay, 3)
                         else:
                             #vumetermessage('nothing here! hit rec!')
                             playdub(filmname, renderfilename, 'shot',take)
                             take = counttakes(filmname, filmfolder, scene, shot)
+                        camera = startcamera_preview(camera)
                         rendermenu = True
                         updatethumb=True
                     else:
@@ -908,6 +908,8 @@ def main():
                         os.system('mv ' + filmfolder + newfilmname + '/'+filmname+'.mp4 ' + filmfolder + newfilmname+'/'+newfilmname+'.mp4')
                         os.system('mv ' + filmfolder + newfilmname + '/'+filmname+'.wav ' + filmfolder + newfilmname+'/'+newfilmname+'.wav')
                         os.system('mv ' + filmfolder + newfilmname + '/'+filmname+'.info ' + filmfolder + newfilmname+'/'+newfilmname+'.info')
+                        os.system('mv ' + filmfolder + newfilmname + '/'+filmname+'.nofaststart ' + filmfolder + newfilmname+'/'+newfilmname+'.nofaststart')
+                        os.system('mv ' + filmfolder + newfilmname + '/'+filmname+'.soundlag ' + filmfolder + newfilmname+'/'+newfilmname+'.soundlag')
                         filmname = newfilmname
                         db = get_film_files(filmname,filmfolder,db)
                         vumetermessage('Film title changed to ' + filmname + '!')
@@ -1025,6 +1027,7 @@ def main():
                         os.system('cp ' + yanked + '.mp4 ' + paste + '.mp4')
                         os.system('cp ' + yanked + '.info ' + paste + '.info')
                         os.system('cp ' + yanked + '.nofaststart ' + paste + '.nofaststart')
+                        os.system('cp ' + yanked + '.soundlag ' + paste + '.soundlag')
                         os.system('cp ' + yanked + '.jpeg ' + paste + '.jpeg')
                         os.system('cp ' + yanked + '.h264 ' + paste + '.h264')
                         os.system('cp ' + yanked + '.wav ' + paste + '.wav')
@@ -1884,14 +1887,15 @@ def main():
                                 #camera.start_recording(filmfolder+ '.videos/'+video_origins+'.h264', format='h264', bitrate = bitrate, level=profilelevel, quality=quality, intra_period=1)
                                 rec_process, camera=startrecording(camera, filmfolder+ '.videos/'+video_origins+'.mp4',bitrate, quality, profilelevel, reclength)
                                 starttime = time.time()
-                                soundlag=sound_start-starttime
-
+                                soundlag=starttime-sound_start
                             os.system('ln -sfr '+filmfolder+'.videos/'+video_origins+'.mp4 '+foldername+filename+'.mp4')
                             os.system('ln -sfr '+filmfolder+'.videos/'+video_origins+'.wav '+foldername+filename+'.wav')
                             recording = True
                             showmenu = 0
                             with open(foldername+filename+'.nofaststart', 'w') as f:
                                 f.write(str(int((time.time() - starttime)*1000)))
+                            with open(foldername+filename+'.soundlag', 'w') as f:
+                                f.write(str(soundlag))
                         if cammode == 'picture':
                             #picdate=datetime.datetime.now().strftime('%Y%d%m')
                             picture = foldername +'picture' + str(take).zfill(3) + '.jpeg'
@@ -4694,6 +4698,8 @@ def remove(filmfolder, filmname, scene, shot, take, sceneshotortake):
                     os.system('rm ' + foldername + filename + '.h264')
                     os.system('rm ' + foldername + filename + '.mp4')
                     os.system('rm ' + foldername + filename + '.info')
+                    os.system('rm ' + foldername + filename + '.nofaststart')
+                    os.system('rm ' + foldername + filename + '.soundlag')
                     os.system('rm ' + foldername + filename + '.wav')
                     os.system('rm ' + foldername + filename + '.jpeg')
                     os.system('rm ' + foldername + filename + '_thumb.jpeg')
@@ -4730,6 +4736,8 @@ def remove(filmfolder, filmname, scene, shot, take, sceneshotortake):
                         os.system('rm ' + foldername + filename + '.h264')
                         os.system('rm ' + foldername + filename + '.mp4')
                         os.system('rm ' + foldername + filename + '.info')
+                        os.system('rm ' + foldername + filename + '.nofaststart')
+                        os.system('rm ' + foldername + filename + '.soundlag')
                         os.system('rm ' + foldername + filename + '.wav')
                         os.system('rm ' + foldername + filename + '.jpeg')
                         os.system('rm ' + foldername + filename + '_thumb.jpeg')
@@ -4957,6 +4965,7 @@ def organize(filmfolder, filmname):
                             run_command(mv + '.mp4 ' + filmfolder + filmname + '/' + i + '/' + p + '/take' + str(organized_nr).zfill(3) + '.mp4')
                             run_command(mv + '.info ' + filmfolder + filmname + '/' + i + '/' + p + '/take' + str(organized_nr).zfill(3) + '.info')
                             run_command(mv + '.nofaststart ' + filmfolder + filmname + '/' + i + '/' + p + '/take' + str(organized_nr).zfill(3) + '.nofaststart')
+                            run_command(mv + '.nofaststart ' + filmfolder + filmname + '/' + i + '/' + p + '/take' + str(organized_nr).zfill(3) + '.soundlag')
                             run_command(mv + '.h264 ' + filmfolder + filmname + '/' + i + '/' + p + '/take' + str(organized_nr).zfill(3) + '.h264')
                             run_command(mv + '.wav ' + filmfolder + filmname + '/' + i + '/' + p + '/take' + str(organized_nr).zfill(3) + '.wav')
                             run_command(mv + '.jpeg ' + filmfolder + filmname + '/' + i + '/' + p + '/take' + str(organized_nr).zfill(3) + '.jpeg')
@@ -5693,7 +5702,17 @@ def rendershot(filmfolder, filmname, renderfilename, scene, shot):
             print('fuuuuuu:'+str(audiolength)+' '+str(videolength))
             #time.sleep(3)
             #if audiolength > videolength: 
-            run_command('sox -V0 -b 16 '+audio_origins+'.wav -c 2 '+filmfolder+'.tmp/temp.wav trim 0.013')
+            videostartingtime=0.027
+            try:
+                with open(renderfilename+'.soundlag', 'r') as f:
+                    soundlag = f.readline().strip()
+                soundlag = float(soundlag)-videostartingtime
+                print('soundlag is: '+str(round(soundlag,7)))
+                #vumetermessage('soundlag is: '+str(round(soundlag,7)))
+                #time.sleep(10)
+            except:
+                soundlag = 0.013
+            run_command('sox -V0 -b 16 '+audio_origins+'.wav -c 2 '+filmfolder+'.tmp/temp.wav trim '+str(round(soundlag,7)))
             #run_command('ffmpeg -i '+filmfolder+'.tmp/temp.wav -filter:a atempo=1.00033703703703703706 '+filmfolder+'.tmp/temp2.wav')
             #run_command('ffmpeg -i '+filmfolder+'.tmp/temp.wav -t '+str(round(videolength/1000, 3))+' -filter:a "rubberband=tempo=0.9995" '+filmfolder+'.tmp/temp2.wav')
             run_command('mv '+filmfolder+'.tmp/temp.wav '+ audio_origins+'.wav')
