@@ -5702,16 +5702,16 @@ def rendershot(filmfolder, filmname, renderfilename, scene, shot):
             print('fuuuuuu:'+str(audiolength)+' '+str(videolength))
             #time.sleep(3)
             #if audiolength > videolength: 
-            videostartingtime=0.027
-            try:
-                with open(renderfilename+'.soundlag', 'r') as f:
-                    soundlag = f.readline().strip()
-                soundlag = float(soundlag)-videostartingtime
-                print('soundlag is: '+str(round(soundlag,7)))
-                #vumetermessage('soundlag is: '+str(round(soundlag,7)))
-                #time.sleep(3)
-            except:
-                soundlag = 0.013
+            #videostartingtime=0.027
+            #try:
+            #    with open(renderfilename+'.soundlag', 'r') as f:
+            #        soundlag = f.readline().strip()
+            #    soundlag = float(soundlag)-videostartingtime
+            #    print('soundlag is: '+str(round(soundlag,7)))
+            #    #vumetermessage('soundlag is: '+str(round(soundlag,7)))
+            #    #time.sleep(3)
+            #except:
+            #    soundlag = 0.013
             soundlag = 0.013
             run_command('sox -V0 -b 16 '+audio_origins+'.wav -c 2 '+filmfolder+'.tmp/temp.wav trim '+str(round(soundlag,7)))
             #run_command('ffmpeg -i '+filmfolder+'.tmp/temp.wav -filter:a atempo=1.00033703703703703706 '+filmfolder+'.tmp/temp2.wav')
