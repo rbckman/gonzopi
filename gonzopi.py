@@ -5709,9 +5709,10 @@ def rendershot(filmfolder, filmname, renderfilename, scene, shot):
                 soundlag = float(soundlag)-videostartingtime
                 print('soundlag is: '+str(round(soundlag,7)))
                 #vumetermessage('soundlag is: '+str(round(soundlag,7)))
-                #time.sleep(10)
+                #time.sleep(3)
             except:
                 soundlag = 0.013
+            soundlag = 0.013
             run_command('sox -V0 -b 16 '+audio_origins+'.wav -c 2 '+filmfolder+'.tmp/temp.wav trim '+str(round(soundlag,7)))
             #run_command('ffmpeg -i '+filmfolder+'.tmp/temp.wav -filter:a atempo=1.00033703703703703706 '+filmfolder+'.tmp/temp2.wav')
             #run_command('ffmpeg -i '+filmfolder+'.tmp/temp.wav -t '+str(round(videolength/1000, 3))+' -filter:a "rubberband=tempo=0.9995" '+filmfolder+'.tmp/temp2.wav')
